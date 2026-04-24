@@ -1,0 +1,203 @@
+import { useState } from 'react'
+import { useStore } from '../store'
+import type { State } from '../store'
+import { useShallow } from 'zustand/react/shallow'
+import type { NoteName, Mode } from '../types'
+import { MODE_NAMES } from '../theory'
+
+const ALL_NOTES: NoteName[] = ['C','C#','Db','D','D#','Eb','E','F','F#','Gb','G','G#','Ab','A','A#','Bb','B']
+const COMMON_MODES: Mode[] = ['ionian','dorian','phrygian','lydian','mixolydian','aeolian','locrian','harmonic-minor','melodic-minor','major-pentatonic','minor-pentatonic','blues']
+
+const TIME_SIGS = [
+  { num: 4, den: 4, label: '4/4' },
+  { num: 3, den: 4, label: '3/4' },
+  { num: 6, den: 8, label: '6/8' },
+  { num: 2, den: 4, label: '2/4' },
+  { num: 5, den: 4, label: '5/4' },
+  { num: 7, den: 8, label: '7/8' },
+]
+
+export default function AppHeader() {
+  const {
+    songs, song, showRomanNumerals, toggleRomanNumerals,
+    updateSong, setShowStarters, setShowExport, setSong, createSong,
+    undo, redo, undoStack, redoStack,
+  } = useStore(useShallow((s: State) => ({
+    songs: s.songs,
+    song: s.song(),
+    showRomanNumerals: s.showRomanNumerals,
+    toggleRomanNumerals: s.toggleRomanNumerals,
+    updateSong: s.updateSong,
+    setShowStarters: s.setShowStarters,
+    setShowExport: s.setShowExport,
+    setSong: s.setSong,
+    createSong: s.createSong,
+    undo: s.undo,
+    redo: s.redo,
+    undoStack: s.undoStack,
+    redoStack: s.redoStack,
+  })))
+
+  const [editingName, setEditingName] = useState(false)
+  const [nameVal, setNameVal] = useState(song.name)
+  const [showSongList, setShowSongList] = useState(false)
+  const [showKeyPicker, setShowKeyPicker] = useState(false)
+
+  function commitName() {
+    setEditingName(false)
+    if (nameVal.trim()) updateSong({ name: nameVal.trim() })
+    else setNameVal(song.name)
+  }
+
+  function setKey(tonic: NoteName) {
+    updateSong({ key: { ...song.key, tonic } })
+    setShowKeyPicker(false)
+  }
+
+  function setMode(mode: Mode) {
+    updateSong({ key: { ...song.key, mode } })
+    setShowKeyPicker(false)
+  }
+
+  return (
+    <header className="flex items-center gap-3 px-4 h-12 border-b border-[#2d3348] bg-[#0d1117] flex-shrink-0">
+      {/* Song name */}
+      <div className="flex items-center gap-1">
+        <span className="text-indigo-500 font-bold text-sm tracking-tight mr-1">COMPOSR</span>
+        {editingName ? (
+          <input
+            value={nameVal}
+            onChange={e => setNameVal(e.target.value)}
+            onBlur={commitName}
+            onKeyDown={e => { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') { setEditingName(false); setNameVal(song.name) } }}
+            className="bg-transparent border-b border-indigo-500 text-slate-200 text-sm outline-none w-40"
+            autoFocus
+          />
+        ) : (
+          <button
+            className="text-sm text-slate-200 hover:text-white font-medium"
+            onDoubleClick={() => { setEditingName(true); setNameVal(song.name) }}
+            onClick={() => setShowSongList(v => !v)}
+          >
+            {song.name} <span className="text-slate-600 text-xs">▾</span>
+          </button>
+        )}
+
+        {showSongList && (
+          <div className="absolute top-12 left-4 z-50 w-56 bg-[#1e2433] border border-[#2d3348] rounded-lg shadow-2xl">
+            {songs.map(s => (
+              <button
+                key={s.id}
+                className={`block w-full text-left px-3 py-2 text-sm hover:bg-[#252b3b] ${s.id === song.id ? 'text-indigo-400' : 'text-slate-300'}`}
+                onClick={() => { setSong(s.id); setShowSongList(false) }}
+              >{s.name}</button>
+            ))}
+            <div className="border-t border-[#2d3348]" />
+            <button
+              className="block w-full text-left px-3 py-2 text-sm text-slate-400 hover:bg-[#252b3b] hover:text-white rounded-b-lg"
+              onClick={() => { createSong(); setShowSongList(false) }}
+            >+ New song</button>
+          </div>
+        )}
+      </div>
+
+      <div className="w-px h-4 bg-[#2d3348]" />
+
+      {/* Key picker */}
+      <div className="relative">
+        <button
+          className="flex items-center gap-1 px-2 py-1 rounded text-sm text-slate-300 hover:bg-[#1e2433] hover:text-white transition-colors"
+          onClick={() => setShowKeyPicker(v => !v)}
+        >
+          <span className="text-slate-500 text-xs">key</span>
+          <span className="font-medium">{song.key.tonic}</span>
+          <span className="text-slate-400 text-xs">{MODE_NAMES[song.key.mode]?.split(' ')[0]}</span>
+        </button>
+
+        {showKeyPicker && (
+          <div className="absolute top-full left-0 mt-1 z-50 bg-[#1e2433] border border-[#2d3348] rounded-lg shadow-2xl p-3 w-72">
+            <div className="text-xs text-slate-500 mb-2">Root</div>
+            <div className="flex flex-wrap gap-1 mb-3">
+              {ALL_NOTES.map(n => (
+                <button
+                  key={n}
+                  className={`px-2 py-0.5 rounded text-xs ${song.key.tonic === n ? 'bg-indigo-600 text-white' : 'bg-[#252b3b] text-slate-400 hover:bg-[#2d3348]'}`}
+                  onClick={() => setKey(n)}
+                >{n}</button>
+              ))}
+            </div>
+            <div className="text-xs text-slate-500 mb-2">Mode</div>
+            <div className="flex flex-col gap-1">
+              {COMMON_MODES.map(m => (
+                <button
+                  key={m}
+                  className={`text-left px-2 py-1 rounded text-xs ${song.key.mode === m ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-[#252b3b]'}`}
+                  onClick={() => setMode(m)}
+                >{MODE_NAMES[m]}</button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Tempo */}
+      <div className="flex items-center gap-1">
+        <span className="text-slate-500 text-xs">♩=</span>
+        <input
+          type="number" min={40} max={240}
+          value={song.tempo}
+          onChange={e => updateSong({ tempo: Math.max(40, Math.min(240, +e.target.value)) })}
+          className="w-14 bg-[#1e2433] border border-[#2d3348] rounded px-1.5 py-0.5 text-sm text-slate-300 outline-none focus:border-indigo-500"
+        />
+      </div>
+
+      {/* Time signature */}
+      <div className="flex items-center gap-1">
+        <span className="text-slate-500 text-xs">time</span>
+        <select
+          value={`${song.timeSignature.num}/${song.timeSignature.den}`}
+          onChange={e => {
+            const [num, den] = e.target.value.split('/').map(Number)
+            updateSong({ timeSignature: { num, den } })
+          }}
+          className="bg-[#1e2433] border border-[#2d3348] rounded px-1 py-0.5 text-sm text-slate-300 outline-none focus:border-indigo-500"
+        >
+          {TIME_SIGS.map(ts => (
+            <option key={ts.label} value={ts.label}>{ts.label}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex-1" />
+
+      {/* Undo / Redo */}
+      <button
+        className="px-2 py-1 text-xs text-slate-500 hover:text-slate-300 disabled:opacity-30"
+        onClick={undo} disabled={!undoStack.length} title="Undo (Ctrl+Z)"
+      >↩</button>
+      <button
+        className="px-2 py-1 text-xs text-slate-500 hover:text-slate-300 disabled:opacity-30"
+        onClick={redo} disabled={!redoStack.length} title="Redo (Ctrl+Y)"
+      >↪</button>
+
+      {/* Roman numeral toggle */}
+      <button
+        className={`px-2 py-1 rounded text-xs font-medium transition-colors ${showRomanNumerals ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-slate-300 bg-[#1e2433]'}`}
+        onClick={toggleRomanNumerals}
+        title="Toggle Roman numerals"
+      >I–VII</button>
+
+      {/* Starters */}
+      <button
+        className="px-2 py-1 rounded text-xs text-slate-400 hover:text-white bg-[#1e2433] hover:bg-[#252b3b]"
+        onClick={() => setShowStarters(true)}
+      >Starters</button>
+
+      {/* Export */}
+      <button
+        className="px-2 py-1 rounded text-xs text-slate-400 hover:text-white bg-[#1e2433] hover:bg-[#252b3b]"
+        onClick={() => setShowExport(true)}
+      >Export</button>
+    </header>
+  )
+}
