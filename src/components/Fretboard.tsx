@@ -4,9 +4,11 @@ import { useStore } from '../store'
 import type { State } from '../store'
 import { useShallow } from 'zustand/react/shallow'
 import { scaleNotes, noteToSemitone, semitoneToNote, useFlatsForKey } from '../theory'
+import { useHighlight } from '../store/highlight'
+import Tooltip from './Tooltip'
 import type { NoteName, Chord } from '../types'
 
-const OPEN_STRINGS: NoteName[] = ['E', 'A', 'D', 'G', 'B', 'E'] // low to high
+const OPEN_STRINGS: NoteName[] = ['E', 'A', 'D', 'G', 'B', 'E']
 const FRET_COUNT = 15
 const FRET_MARKERS = [3, 5, 7, 9, 12, 15]
 
@@ -20,6 +22,8 @@ export default function Fretboard() {
     addChord: s.addChord,
   })))
 
+  const { semis: hlSemis, setHighlight, clearHighlight } = useHighlight()
+
   const sectionId = focusedSectionId ?? song.sections[0]?.id ?? ''
   const key = sectionKey(sectionId)
   const scale = scaleNotes(key.tonic, key.mode)
@@ -28,9 +32,8 @@ export default function Fretboard() {
 
   const [overlay, setOverlay] = useState<Overlay>('notes')
   const [showPentatonic, setShowPentatonic] = useState(false)
-  const [selectedFrets, setSelectedFrets] = useState<Map<number, number>>(new Map()) // string idx → fret
+  const [selectedFrets, setSelectedFrets] = useState<Map<number, number>>(new Map())
 
-  // Pentatonic scale semitones
   const pentatonicScale = scaleNotes(key.tonic, key.mode === 'aeolian' ? 'minor-pentatonic' : 'major-pentatonic')
   const pentaSemis = new Set(pentatonicScale.map(n => noteToSemitone(n)))
 
@@ -51,11 +54,8 @@ export default function Fretboard() {
   function toggleFret(stringIdx: number, fret: number) {
     setSelectedFrets(prev => {
       const next = new Map(prev)
-      if (next.get(stringIdx) === fret) {
-        next.delete(stringIdx)
-      } else {
-        next.set(stringIdx, fret)
-      }
+      if (next.get(stringIdx) === fret) next.delete(stringIdx)
+      else next.set(stringIdx, fret)
       return next
     })
   }
@@ -64,7 +64,6 @@ export default function Fretboard() {
     if (selectedFrets.size < 2) return
     const semis = Array.from(selectedFrets.entries()).map(([str, fret]) => getFretSemitone(str, fret))
     const unique = [...new Set(semis)].sort((a, b) => a - b)
-    // Guess root as lowest note
     const rootSemi = unique[0]
     const root = semitoneToNote(rootSemi, useFlatsForKey(key.tonic))
     if (sectionId) {
@@ -74,41 +73,61 @@ export default function Fretboard() {
     }
   }
 
-
   const cellW = 44, cellH = 24, stringCount = 6
 
+  const OVERLAY_TIPS: Record<Overlay, string> = {
+    notes: 'Show note names at each scale position',
+    intervals: 'Show scale degrees: 1=root, ♭3=minor 3rd, 5=fifth, etc.',
+    off: 'Hide note labels — show dot positions only',
+  }
+
+  const btnBase: React.CSSProperties = {
+    background: 'transparent',
+    border: '1px solid #3A332C',
+    borderRadius: 4,
+    fontSize: 11,
+    padding: '2px 8px',
+    cursor: 'pointer',
+  }
+
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      {/* Controls */}
-      <div className="flex items-center gap-3 px-4 py-2 border-b border-[#2d3348] flex-shrink-0">
+    <div className="flex flex-col h-full overflow-hidden" style={{ background: '#2A2520' }}>
+      <div className="flex items-center gap-2 px-2 py-1 flex-shrink-0"
+        style={{ borderBottom: '1px solid #3A332C' }}>
         <div className="flex gap-1">
           {(['notes','intervals','off'] as Overlay[]).map(o => (
-            <button
-              key={o}
-              className={`px-2 py-0.5 rounded text-xs ${overlay === o ? 'bg-indigo-600 text-white' : 'bg-[#1e2433] text-slate-400 hover:text-white'}`}
-              onClick={() => setOverlay(o)}
-            >{o}</button>
+            <Tooltip key={o} tip={OVERLAY_TIPS[o]}>
+              <button
+                style={{
+                  ...btnBase,
+                  background: overlay === o ? '#221E1A' : 'transparent',
+                  borderColor: overlay === o ? '#6B47C9' : '#3A332C',
+                  color: overlay === o ? '#E8E2D6' : '#6B6357',
+                }}
+                onClick={() => setOverlay(o)}>{o}</button>
+            </Tooltip>
           ))}
         </div>
-        <button
-          className={`px-2 py-0.5 rounded text-xs ${showPentatonic ? 'bg-indigo-600/40 text-indigo-300 border border-indigo-600/40' : 'bg-[#1e2433] text-slate-400 hover:text-white'}`}
-          onClick={() => setShowPentatonic(v => !v)}
-        >pentatonic</button>
+        <Tooltip tip="Highlight 5-note pentatonic subset — the backbone of blues and rock soloing">
+          <button
+            style={{
+              ...btnBase,
+              background: showPentatonic ? 'rgba(107,71,201,0.15)' : 'transparent',
+              borderColor: showPentatonic ? '#6B47C9' : '#3A332C',
+              color: showPentatonic ? '#A39B8C' : '#6B6357',
+            }}
+            onClick={() => setShowPentatonic(v => !v)}>pentatonic</button>
+        </Tooltip>
         {selectedFrets.size > 0 && (
-          <button className="px-2 py-0.5 rounded text-xs bg-green-800 text-green-200 hover:bg-green-700 ml-2"
-            onClick={buildChordFromSelection}
-          >Use chord ({selectedFrets.size} notes)</button>
+          <button
+            style={{ ...btnBase, background: 'rgba(107,71,201,0.15)', borderColor: '#6B47C9', color: '#E8E2D6', marginLeft: 8 }}
+            onClick={buildChordFromSelection}>Use chord ({selectedFrets.size} notes)</button>
         )}
       </div>
 
-      {/* Fretboard */}
-      <div className="overflow-x-auto overflow-y-hidden flex-1 flex items-center px-4">
-        <svg
-          width={cellW * (FRET_COUNT + 1) + 30}
-          height={cellH * stringCount + 20}
-          className="flex-shrink-0"
-        >
-          {/* Fret markers */}
+      <div className="overflow-x-auto overflow-y-hidden flex-1 flex items-start px-2 pt-1">
+        <svg width={cellW * (FRET_COUNT + 1) + 30} height={cellH * stringCount + 20} className="flex-shrink-0">
+          {/* Position inlay markers */}
           {FRET_MARKERS.map(fret => {
             const x = 30 + fret * cellW - cellW / 2
             const isDouble = fret === 12
@@ -116,38 +135,32 @@ export default function Fretboard() {
               <g key={fret}>
                 {isDouble ? (
                   <>
-                    <circle cx={x} cy={cellH * stringCount + 10} r={3} fill="#2d3348" />
-                    <circle cx={x + 12} cy={cellH * stringCount + 10} r={3} fill="#2d3348" />
+                    <circle cx={x} cy={cellH * stringCount + 10} r={3} fill="#6B6357" />
+                    <circle cx={x + 12} cy={cellH * stringCount + 10} r={3} fill="#6B6357" />
                   </>
                 ) : (
-                  <circle cx={x + 6} cy={cellH * stringCount + 10} r={3} fill="#2d3348" />
+                  <circle cx={x + 6} cy={cellH * stringCount + 10} r={3} fill="#6B6357" />
                 )}
               </g>
             )
           })}
 
           {/* Nut */}
-          <rect x={30} y={0} width={4} height={cellH * stringCount} fill="#4b5563" rx={1} />
+          <rect x={30} y={0} width={4} height={cellH * stringCount} fill="#A39B8C" rx={1} />
 
-          {/* Fret lines */}
+          {/* Frets */}
           {Array.from({ length: FRET_COUNT }, (_, f) => (
-            <line key={f} x1={30 + (f + 1) * cellW} y1={0} x2={30 + (f + 1) * cellW} y2={cellH * stringCount} stroke="#2d3348" strokeWidth={1} />
+            <line key={f} x1={30 + (f + 1) * cellW} y1={0} x2={30 + (f + 1) * cellW} y2={cellH * stringCount}
+              stroke="#3A332C" strokeWidth={1} />
           ))}
 
-          {/* String lines */}
+          {/* Strings */}
           {Array.from({ length: stringCount }, (_, s) => (
             <line key={s} x1={28} y1={s * cellH + cellH / 2} x2={30 + FRET_COUNT * cellW} y2={s * cellH + cellH / 2}
-              stroke="#374151" strokeWidth={s < 3 ? 2 : 1} />
+              stroke="#3A332C" strokeWidth={s < 3 ? 1.5 : 1} />
           ))}
 
-          {/* Open string labels */}
-          {OPEN_STRINGS.map((note, s) => (
-            <text key={s} x={22} y={s * cellH + cellH / 2 + 4} textAnchor="middle" fontSize={9} fill="#64748b">
-              {note}
-            </text>
-          ))}
-
-          {/* Note dots */}
+          {/* Scale tone notes */}
           {OPEN_STRINGS.map((_, stringIdx) =>
             Array.from({ length: FRET_COUNT + 1 }, (_, fret) => {
               const semi = getFretSemitone(stringIdx, fret)
@@ -155,30 +168,54 @@ export default function Fretboard() {
               const isTonic = semi === tonicSemi
               const isPenta = pentaSemis.has(semi)
               const isSelected = selectedFrets.get(stringIdx) === fret
+              const isHlit = hlSemis ? hlSemis.includes(semi) : false
 
-              if (!inScale && !isSelected) return null
+              if (!inScale && !isSelected && fret !== 0) return null
 
-              const cx = fret === 0 ? 15 : 30 + fret * cellW - cellW / 2
+              const cx = fret === 0 ? 22 : 30 + fret * cellW - cellW / 2
               const cy = stringIdx * cellH + cellH / 2
               const r = isTonic ? 10 : 8
+              const isOOSLabel = fret === 0 && !inScale && !isSelected
 
-              const fill = isSelected ? '#10b981'
-                : isTonic ? '#4f46e5'
-                : showPentatonic && isPenta ? '#7c3aed'
-                : '#1e3a5f'
-              const stroke = isSelected ? '#34d399' : isTonic ? '#818cf8' : '#2563eb'
+              // Tonic = filled purple; everything else = hollow
+              const fill = isSelected ? '#16a34a'
+                : isTonic ? '#6B47C9'
+                : 'none'
 
-              const label = overlay === 'off' ? null
+              const stroke = isSelected ? '#4ade80'
+                : isHlit ? '#6B47C9'
+                : (showPentatonic && isPenta && !isTonic) ? '#6B47C9'
+                : isTonic ? '#8B70E0'
+                : isOOSLabel ? '#3A332C'
+                : '#A39B8C'
+
+              const strokeWidth = isSelected ? 1.5 : isHlit ? 2 : 1
+
+              const label = fret === 0
+                ? OPEN_STRINGS[stringIdx]
+                : overlay === 'off' ? null
                 : overlay === 'intervals' ? getInterval(semi)
                 : getFretNote(stringIdx, fret)
 
+              const textFill = isSelected ? '#fff'
+                : isTonic ? '#fff'
+                : isHlit ? '#E8E2D6'
+                : (showPentatonic && isPenta) ? '#6B47C9'
+                : isOOSLabel ? '#6B6357'
+                : '#A39B8C'
+
               return (
-                <g key={`${stringIdx}-${fret}`} className="cursor-pointer" onClick={() => toggleFret(stringIdx, fret)}>
-                  <circle cx={cx} cy={cy} r={r} fill={fill} stroke={stroke} strokeWidth={1} />
+                <g key={`${stringIdx}-${fret}`} className="cursor-pointer"
+                  onMouseEnter={() => setHighlight([semi], semi)}
+                  onMouseLeave={clearHighlight}
+                  onClick={() => toggleFret(stringIdx, fret)}>
+                  {isHlit && (
+                    <circle cx={cx} cy={cy} r={r + 4} fill="none" stroke="#6B47C9" strokeWidth={1.5} opacity={0.35} />
+                  )}
+                  <circle cx={cx} cy={cy} r={r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
                   {label && (
-                    <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={7.5} fill={isTonic ? '#c7d2fe' : '#93c5fd'} className="pointer-events-none select-none">
-                      {label}
-                    </text>
+                    <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={7.5} fill={textFill}
+                      className="pointer-events-none select-none">{label}</text>
                   )}
                 </g>
               )

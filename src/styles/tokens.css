@@ -1,0 +1,27 @@
+/* Jam — Design Tokens (Studio theme) */
+:root {
+  --bg-canvas:    #1A1714;
+  --bg-surface:   #221E1A;
+  --bg-surface-2: #2A2520;
+
+  --ink-primary:   #E8E2D6;
+  --ink-secondary: #A39B8C;
+  --ink-tertiary:  #6B6357;
+
+  --line: #3A332C;
+
+  --accent-primary:      #6B47C9;
+  --accent-primary-soft: rgba(107, 71, 201, 0.15);
+
+  --accent-gold:      #C99948;
+  --accent-gold-soft: rgba(201, 153, 72, 0.12);
+
+  --accent-teal:      #4A9B96;
+  --accent-teal-soft: rgba(74, 155, 150, 0.12);
+
+  --accent-chromatic: #8B7BAA;
+
+  --font-display: "Fraunces", "Newsreader", Georgia, serif;
+  --font-body:    "Inter", system-ui, sans-serif;
+  --font-mono:    "JetBrains Mono", "Berkeley Mono", "SF Mono", monospace;
+}

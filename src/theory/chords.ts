@@ -53,20 +53,24 @@ function isMinorQuality(q: ChordQuality): boolean {
 
 const ROMAN_UP = ['I','II','III','IV','V','VI','VII']
 const ROMAN_LO = ['i','ii','iii','iv','v','vi','vii']
+const CHROMATIC_UP = ['I','♭II','II','♭III','III','IV','♭V','V','♭VI','VI','♭VII','VII']
+const CHROMATIC_LO = ['i','♭ii','ii','♭iii','iii','iv','♭v','v','♭vi','vi','♭vii','vii']
 
 export function romanNumeral(chord: Chord, key: KeySignature): string {
   const scale = scaleNotes(key.tonic, key.mode)
   const rootSemi = noteToSemitone(chord.root)
+  const tonicSemi = noteToSemitone(key.tonic)
   const degree = scale.findIndex(n => noteToSemitone(n) === rootSemi)
 
-  if (degree === -1) {
-    // Chromatic: show flat/sharp prefix based on nearest scale degree
-    const sym = chord.root
-    return isMinorQuality(chord.quality) ? sym.toLowerCase() + '?' : sym + '?'
-  }
-
   const isMin = isMinorQuality(chord.quality)
-  let base = isMin ? ROMAN_LO[degree] : ROMAN_UP[degree]
+  let base: string
+
+  if (degree === -1) {
+    const interval = ((rootSemi - tonicSemi) + 12) % 12
+    base = isMin ? CHROMATIC_LO[interval] : CHROMATIC_UP[interval]
+  } else {
+    base = isMin ? ROMAN_LO[degree] : ROMAN_UP[degree]
+  }
 
   if (chord.quality === 'dim' || chord.quality === 'dim7') base += '°'
   else if (chord.quality === 'm7b5') base += 'ø'

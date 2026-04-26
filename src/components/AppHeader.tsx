@@ -59,79 +59,130 @@ export default function AppHeader() {
     setShowKeyPicker(false)
   }
 
+  const ghostBtn: React.CSSProperties = {
+    background: 'transparent',
+    border: '1px solid #3A332C',
+    borderRadius: 4,
+    color: '#A39B8C',
+    fontSize: 12,
+    padding: '3px 10px',
+    cursor: 'pointer',
+  }
+
   return (
-    <header className="flex items-center gap-3 px-4 h-12 border-b border-[#2d3348] bg-[#0d1117] flex-shrink-0">
+    <header className="flex items-center gap-3 px-4 h-12 flex-shrink-0"
+      style={{ borderBottom: '1px solid #3A332C', background: '#1A1714' }}>
+
+      {/* Wordmark */}
+      <div className="flex items-center gap-1.5 mr-1">
+        <span style={{
+          fontFamily: 'var(--font-display)',
+          fontSize: 22,
+          fontWeight: 700,
+          color: '#E8E2D6',
+          lineHeight: 1,
+          letterSpacing: '-0.01em',
+        }}>Jam</span>
+        <span style={{
+          display: 'inline-block',
+          width: 6,
+          height: 6,
+          borderRadius: '50%',
+          background: '#6B47C9',
+          flexShrink: 0,
+          marginTop: 8,
+        }} />
+      </div>
+
+      <div className="w-px h-4" style={{ background: '#3A332C' }} />
+
       {/* Song name */}
-      <div className="flex items-center gap-1">
-        <span className="text-indigo-500 font-bold text-sm tracking-tight mr-1">COMPOSR</span>
+      <div className="flex items-center gap-1 relative">
         {editingName ? (
           <input
             value={nameVal}
             onChange={e => setNameVal(e.target.value)}
             onBlur={commitName}
             onKeyDown={e => { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') { setEditingName(false); setNameVal(song.name) } }}
-            className="bg-transparent border-b border-indigo-500 text-slate-200 text-sm outline-none w-40"
+            className="bg-transparent outline-none w-40 text-sm"
+            style={{ borderBottom: '1px solid #6B47C9', color: '#E8E2D6' }}
             autoFocus
           />
         ) : (
           <button
-            className="text-sm text-slate-200 hover:text-white font-medium"
+            className="text-sm font-medium"
+            style={{ color: '#E8E2D6' }}
             onDoubleClick={() => { setEditingName(true); setNameVal(song.name) }}
             onClick={() => setShowSongList(v => !v)}
           >
-            {song.name} <span className="text-slate-600 text-xs">▾</span>
+            {song.name} <span style={{ color: '#6B6357', fontSize: 10 }}>▾</span>
           </button>
         )}
 
         {showSongList && (
-          <div className="absolute top-12 left-4 z-50 w-56 bg-[#1e2433] border border-[#2d3348] rounded-lg shadow-2xl">
+          <div className="absolute top-8 left-0 z-50 w-56 rounded-lg shadow-2xl"
+            style={{ background: '#221E1A', border: '1px solid #3A332C' }}>
             {songs.map(s => (
               <button
                 key={s.id}
-                className={`block w-full text-left px-3 py-2 text-sm hover:bg-[#252b3b] ${s.id === song.id ? 'text-indigo-400' : 'text-slate-300'}`}
+                className="block w-full text-left px-3 py-2 text-sm"
+                style={{ color: s.id === song.id ? '#6B47C9' : '#A39B8C' }}
                 onClick={() => { setSong(s.id); setShowSongList(false) }}
               >{s.name}</button>
             ))}
-            <div className="border-t border-[#2d3348]" />
+            <div style={{ borderTop: '1px solid #3A332C' }} />
             <button
-              className="block w-full text-left px-3 py-2 text-sm text-slate-400 hover:bg-[#252b3b] hover:text-white rounded-b-lg"
+              className="block w-full text-left px-3 py-2 text-sm rounded-b-lg"
+              style={{ color: '#6B6357' }}
               onClick={() => { createSong(); setShowSongList(false) }}
             >+ New song</button>
           </div>
         )}
       </div>
 
-      <div className="w-px h-4 bg-[#2d3348]" />
+      <div className="w-px h-4" style={{ background: '#3A332C' }} />
 
       {/* Key picker */}
       <div className="relative">
         <button
-          className="flex items-center gap-1 px-2 py-1 rounded text-sm text-slate-300 hover:bg-[#1e2433] hover:text-white transition-colors"
+          className="flex items-center gap-1 px-2 py-1 rounded text-sm transition-colors"
+          style={{ color: '#E8E2D6' }}
           onClick={() => setShowKeyPicker(v => !v)}
         >
-          <span className="text-slate-500 text-xs">key</span>
+          <span style={{ fontSize: 11, color: '#6B6357' }}>key</span>
           <span className="font-medium">{song.key.tonic}</span>
-          <span className="text-slate-400 text-xs">{MODE_NAMES[song.key.mode]?.split(' ')[0]}</span>
+          <span style={{ fontSize: 11, color: '#A39B8C' }}>{MODE_NAMES[song.key.mode]?.split(' ')[0]}</span>
         </button>
 
         {showKeyPicker && (
-          <div className="absolute top-full left-0 mt-1 z-50 bg-[#1e2433] border border-[#2d3348] rounded-lg shadow-2xl p-3 w-72">
-            <div className="text-xs text-slate-500 mb-2">Root</div>
+          <div className="absolute top-full left-0 mt-1 z-50 rounded-lg shadow-2xl p-3 w-72"
+            style={{ background: '#221E1A', border: '1px solid #3A332C' }}>
+            <div className="text-xs mb-2" style={{ color: '#6B6357' }}>Root</div>
             <div className="flex flex-wrap gap-1 mb-3">
               {ALL_NOTES.map(n => (
                 <button
                   key={n}
-                  className={`px-2 py-0.5 rounded text-xs ${song.key.tonic === n ? 'bg-indigo-600 text-white' : 'bg-[#252b3b] text-slate-400 hover:bg-[#2d3348]'}`}
+                  className="px-2 py-0.5 rounded text-xs"
+                  style={{
+                    background: song.key.tonic === n ? '#6B47C9' : '#2A2520',
+                    color: song.key.tonic === n ? '#fff' : '#A39B8C',
+                    border: `1px solid ${song.key.tonic === n ? '#8B67E9' : '#3A332C'}`,
+                  }}
                   onClick={() => setKey(n)}
                 >{n}</button>
               ))}
             </div>
-            <div className="text-xs text-slate-500 mb-2">Mode</div>
+            <div className="text-xs mb-2" style={{ color: '#6B6357' }}>Mode</div>
             <div className="flex flex-col gap-1">
               {COMMON_MODES.map(m => (
                 <button
                   key={m}
-                  className={`text-left px-2 py-1 rounded text-xs ${song.key.mode === m ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-[#252b3b]'}`}
+                  className="text-left px-2 py-1 rounded text-xs"
+                  style={{
+                    background: song.key.mode === m ? '#2A2520' : 'transparent',
+                    color: song.key.mode === m ? '#E8E2D6' : '#A39B8C',
+                    border: song.key.mode === m ? '1px solid #6B47C9' : '1px solid transparent',
+                  }}
                   onClick={() => setMode(m)}
                 >{MODE_NAMES[m]}</button>
               ))}
@@ -142,25 +193,27 @@ export default function AppHeader() {
 
       {/* Tempo */}
       <div className="flex items-center gap-1">
-        <span className="text-slate-500 text-xs">♩=</span>
+        <span style={{ fontSize: 11, color: '#6B6357' }}>♩=</span>
         <input
           type="number" min={40} max={240}
           value={song.tempo}
           onChange={e => updateSong({ tempo: Math.max(40, Math.min(240, +e.target.value)) })}
-          className="w-14 bg-[#1e2433] border border-[#2d3348] rounded px-1.5 py-0.5 text-sm text-slate-300 outline-none focus:border-indigo-500"
+          className="w-14 rounded px-1.5 py-0.5 text-sm outline-none"
+          style={{ background: '#2A2520', border: '1px solid #3A332C', color: '#E8E2D6' }}
         />
       </div>
 
       {/* Time signature */}
       <div className="flex items-center gap-1">
-        <span className="text-slate-500 text-xs">time</span>
+        <span style={{ fontSize: 11, color: '#6B6357' }}>time</span>
         <select
           value={`${song.timeSignature.num}/${song.timeSignature.den}`}
           onChange={e => {
             const [num, den] = e.target.value.split('/').map(Number)
             updateSong({ timeSignature: { num, den } })
           }}
-          className="bg-[#1e2433] border border-[#2d3348] rounded px-1 py-0.5 text-sm text-slate-300 outline-none focus:border-indigo-500"
+          className="rounded px-1 py-0.5 text-sm outline-none"
+          style={{ background: '#2A2520', border: '1px solid #3A332C', color: '#E8E2D6' }}
         >
           {TIME_SIGS.map(ts => (
             <option key={ts.label} value={ts.label}>{ts.label}</option>
@@ -172,30 +225,34 @@ export default function AppHeader() {
 
       {/* Undo / Redo */}
       <button
-        className="px-2 py-1 text-xs text-slate-500 hover:text-slate-300 disabled:opacity-30"
+        className="px-2 py-1 text-xs disabled:opacity-30"
+        style={{ color: '#6B6357' }}
         onClick={undo} disabled={!undoStack.length} title="Undo (Ctrl+Z)"
       >↩</button>
       <button
-        className="px-2 py-1 text-xs text-slate-500 hover:text-slate-300 disabled:opacity-30"
+        className="px-2 py-1 text-xs disabled:opacity-30"
+        style={{ color: '#6B6357' }}
         onClick={redo} disabled={!redoStack.length} title="Redo (Ctrl+Y)"
       >↪</button>
 
-      {/* Roman numeral toggle */}
+      {/* Numerals toggle — active = purple CTA */}
       <button
-        className={`px-2 py-1 rounded text-xs font-medium transition-colors ${showRomanNumerals ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-slate-300 bg-[#1e2433]'}`}
+        className="px-3 py-1 rounded text-xs font-medium transition-colors"
+        style={{
+          background: showRomanNumerals ? '#6B47C9' : 'transparent',
+          color: showRomanNumerals ? '#fff' : '#A39B8C',
+          border: `1px solid ${showRomanNumerals ? '#8B67E9' : '#3A332C'}`,
+        }}
         onClick={toggleRomanNumerals}
         title="Toggle Roman numerals"
-      >I–VII</button>
+      >Numerals</button>
 
       {/* Starters */}
-      <button
-        className="px-2 py-1 rounded text-xs text-slate-400 hover:text-white bg-[#1e2433] hover:bg-[#252b3b]"
-        onClick={() => setShowStarters(true)}
-      >Starters</button>
+      <button style={ghostBtn} onClick={() => setShowStarters(true)}>Starters</button>
 
       {/* Export */}
       <button
-        className="px-2 py-1 rounded text-xs text-slate-400 hover:text-white bg-[#1e2433] hover:bg-[#252b3b]"
+        style={{ ...ghostBtn, background: '#6B47C9', border: '1px solid #8B67E9', color: '#fff' }}
         onClick={() => setShowExport(true)}
       >Export</button>
     </header>
