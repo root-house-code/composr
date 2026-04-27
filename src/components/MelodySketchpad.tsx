@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { useStore } from '../store'
 import type { State } from '../store'
 import { useShallow } from 'zustand/react/shallow'
-import { scaleNotes, noteToSemitone, midiToNote, chordTones } from '../theory'
+import { scaleNotes, noteToSemitone, midiToNote } from '../theory'
 import type { MelodyNote } from '../types'
 
 const MIDI_MIN = 48, MIDI_MAX = 84  // C3–C6
@@ -24,31 +24,12 @@ export default function MelodySketchpad() {
 
   const key = sectionKey(section.id)
   const scale = scaleNotes(key.tonic, key.mode)
-  const scaleSemis = new Set(scale.map(n => noteToSemitone(n)))
   const tonicSemi = noteToSemitone(key.tonic)
 
   const beatsPerBar = song.timeSignature.num
   const totalBars = Math.max(4, section.lengthInBars, Math.ceil((section.progression.reduce((s, c) => s + c.durationBeats, 0) || 4) / beatsPerBar))
   const totalBeats = totalBars * beatsPerBar
   const BEAT_W = CELL_W
-
-  function getChordsAtBeat(beat: number) {
-    let elapsed = 0
-    for (const chord of section!.progression) {
-      if (beat >= elapsed && beat < elapsed + chord.durationBeats) return chord
-      elapsed += chord.durationBeats
-    }
-    return null
-  }
-
-  const chordToneCache = new Map<string, Set<number>>()
-  for (let beat = 0; beat < totalBeats; beat++) {
-    const chord = getChordsAtBeat(beat)
-    if (chord) {
-      const k = chord.id
-      if (!chordToneCache.has(k)) chordToneCache.set(k, new Set(chordTones(chord)))
-    }
-  }
 
   function handleCellClick(midi: number, beat: number) {
     const existing = section!.melody.find(n => n.pitch === midi && n.startBeat === beat)
@@ -84,7 +65,6 @@ export default function MelodySketchpad() {
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#2d3348] flex-shrink-0">
           <div className="flex items-center gap-3">
             <h2 className="text-sm font-semibold text-slate-200">Melody — {section.name}</h2>
-            <span className="text-xs text-slate-500">{key.tonic} {key.mode.replace('-', ' ')}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -130,31 +110,21 @@ export default function MelodySketchpad() {
               {/* Piano roll cells */}
               {Array.from({ length: TOTAL_NOTES }, (_, i) => {
                 const midi = MIDI_MAX - i
-                const semi = midi % 12
-                const inScale = scaleSemis.has(semi)
-                const isTonic = semi === tonicSemi
-                const isBlack = [1, 3, 6, 8, 10].includes(semi)
                 const rowNotes = section.melody.filter(n => n.pitch === midi)
 
                 return (
                   <div key={midi} className="flex" style={{ height: CELL_H }}>
                     {Array.from({ length: totalBeats }, (_, beat) => {
                       const hasNote = rowNotes.some(n => n.startBeat === beat)
-                      const chord = getChordsAtBeat(beat)
-                      const isChordTone = chord ? chordToneCache.get(chord.id)?.has(semi) : false
                       const isBarLine = beat % beatsPerBar === 0
 
-                      const bg = hasNote
-                        ? (isTonic ? '#4f46e5' : '#6366f1')
-                        : isTonic && inScale ? '#1e1b4b'
-                        : inScale ? (isChordTone ? '#1e3a5f' : '#161b27')
-                        : isBlack ? '#0a0d14' : '#0d1117'
+                      const bg = hasNote ? '#6B47C9' : '#221E1A'
 
                       return (
                         <div
                           key={beat}
                           style={{ width: BEAT_W, minWidth: BEAT_W, height: CELL_H, background: bg }}
-                          className={`flex-shrink-0 border-r cursor-pointer hover:opacity-80 transition-opacity ${isBarLine ? 'border-[#2d3348]' : 'border-[#161b27]'} ${i < TOTAL_NOTES - 1 ? 'border-b border-[#161b27]' : ''}`}
+                          className={`flex-shrink-0 border-r cursor-pointer hover:opacity-80 transition-opacity ${isBarLine ? 'border-[#3A332C]' : 'border-[#2A2520]'} ${i < TOTAL_NOTES - 1 ? 'border-b border-[#3A332C]' : ''}`}
                           onClick={() => handleCellClick(midi, beat)}
                         />
                       )

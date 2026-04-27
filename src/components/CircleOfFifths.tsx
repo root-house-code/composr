@@ -74,9 +74,9 @@ export default function CircleOfFifths() {
   const modeTip = MODE_TIPS[currentKey.mode]
 
   return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
-      <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', flexShrink: 0 }}>
+      <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <svg
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
           viewBox="0 0 320 320"
@@ -167,7 +167,6 @@ export default function CircleOfFifths() {
       <div style={{
         flexShrink: 0,
         padding: '6px 10px 8px',
-        borderTop: '1px solid #3A332C',
         background: '#1A1714',
         textAlign: 'center',
       }}>

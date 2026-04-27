@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { useStore } from '../store'
 import type { State } from '../store'
 import { useShallow } from 'zustand/react/shallow'
-import { scaleNotes, noteToSemitone, midiToNote, chordTones } from '../theory'
+import { scaleNotes, noteToSemitone, midiToNote } from '../theory'
 import type { MelodyNote } from '../types'
 
 export const MELODY_CELL_W = 28   // shared with SectionCard for beat alignment
@@ -27,29 +27,12 @@ export default function InlineMelody({ sectionId }: Props) {
 
   const key = sectionKey(sectionId)
   const scale = scaleNotes(key.tonic, key.mode)
-  const scaleSemis = new Set(scale.map(n => noteToSemitone(n)))
   const tonicSemi = noteToSemitone(key.tonic)
   const beatsPerBar = song.timeSignature.num
 
   const totalBars = Math.max(4, section.lengthInBars,
     Math.ceil((section.progression.reduce((s, c) => s + c.durationBeats, 0) || 4) / beatsPerBar))
   const totalBeats = totalBars * beatsPerBar
-
-  function getChordsAtBeat(beat: number) {
-    let elapsed = 0
-    for (const chord of section!.progression) {
-      if (beat >= elapsed && beat < elapsed + chord.durationBeats) return chord
-      elapsed += chord.durationBeats
-    }
-    return null
-  }
-
-  const chordToneCache = new Map<string, Set<number>>()
-  for (let beat = 0; beat < totalBeats; beat++) {
-    const chord = getChordsAtBeat(beat)
-    if (chord && !chordToneCache.has(chord.id))
-      chordToneCache.set(chord.id, new Set(chordTones(chord)))
-  }
 
   function handleCellClick(midi: number, beat: number) {
     const existing = section!.melody.find(n => n.pitch === midi && n.startBeat === beat)
@@ -84,7 +67,6 @@ export default function InlineMelody({ sectionId }: Props) {
       {/* Toolbar */}
       <div className="flex items-center gap-2 px-2 py-1" style={{ borderBottom: '1px solid #3A332C' }}>
         <span style={{ fontSize: 9, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#6B6357' }}>Melody</span>
-        <span className="text-[10px]" style={{ color: '#6B6357' }}>{key.tonic} {key.mode.replace('-',' ')}</span>
         <button className="ml-auto px-2 py-0.5 rounded text-[10px]"
           style={{ background: '#6B47C9', border: '1px solid #8B67E9', color: '#fff' }}
           onClick={suggestMotif}>Suggest motif</button>
@@ -118,47 +100,40 @@ export default function InlineMelody({ sectionId }: Props) {
           <div>
             {/* Beat header */}
             <div className="flex" style={{ height: 16 }}>
-              {Array.from({ length: totalBeats }, (_, beat) => (
-                <div key={beat} className="flex-shrink-0 flex items-center justify-center select-none text-[8px]"
-                  style={{
-                    width: MELODY_CELL_W, minWidth: MELODY_CELL_W,
-                    borderRight: '1px solid #3A332C',
-                    color: beat % beatsPerBar === 0 ? '#6B6357' : '#3A332C',
-                  }}>
-                  {beat % beatsPerBar === 0 ? `${Math.floor(beat / beatsPerBar) + 1}` : '·'}
-                </div>
-              ))}
+              {Array.from({ length: totalBeats }, (_, beat) => {
+                const isMeasureStart = beat % beatsPerBar === 0
+                const isMeasureBoundary = (beat + 1) % beatsPerBar === 0
+                return (
+                  <div key={beat} className="flex-shrink-0 flex items-center justify-center select-none text-[8px]"
+                    style={{
+                      width: MELODY_CELL_W, minWidth: MELODY_CELL_W,
+                      borderRight: `1px solid ${isMeasureBoundary ? '#6B6357' : '#3A332C'}`,
+                      color: isMeasureStart ? '#A39B8C' : '#3A332C',
+                    }}>
+                    {isMeasureStart ? `${Math.floor(beat / beatsPerBar) + 1}` : '·'}
+                  </div>
+                )
+              })}
             </div>
 
             {/* Note rows */}
             {Array.from({ length: TOTAL_NOTES }, (_, i) => {
               const midi = MIDI_MAX - i
-              const semi = midi % 12
-              const inScale = scaleSemis.has(semi)
-              const isTonic = semi === tonicSemi
-              const isBlack = BLACK.includes(semi)
               const rowNotes = section.melody.filter(n => n.pitch === midi)
 
               return (
                 <div key={midi} className="flex" style={{ height: CELL_H }}>
                   {Array.from({ length: totalBeats }, (_, beat) => {
                     const hasNote = rowNotes.some(n => n.startBeat === beat)
-                    const chord = getChordsAtBeat(beat)
-                    const isChordTone = chord ? chordToneCache.get(chord.id)?.has(semi) : false
-                    const isBarLine = beat % beatsPerBar === 0
-
-                    const bg = hasNote
-                      ? (isTonic ? '#b45309' : '#d97706')
-                      : isTonic && inScale ? '#2a1e0a'
-                      : inScale ? (isChordTone ? '#1c2a10' : '#1a1208')
-                      : isBlack ? '#0e0a06' : '#16100a'
+                    const isMeasureBoundary = (beat + 1) % beatsPerBar === 0
+                    const bg = hasNote ? '#6B47C9' : '#221E1A'
 
                     return (
                       <div key={beat} className="flex-shrink-0 cursor-pointer hover:brightness-125 transition-[filter]"
                         style={{
                           width: MELODY_CELL_W, minWidth: MELODY_CELL_W, height: CELL_H, background: bg,
-                          borderRight: `1px solid ${isBarLine ? '#3A332C' : '#221E1A'}`,
-                          borderBottom: i < TOTAL_NOTES - 1 ? '1px solid #221E1A' : undefined,
+                          borderRight: `1px solid ${isMeasureBoundary ? '#6B6357' : '#221E1A'}`,
+                          borderBottom: i < TOTAL_NOTES - 1 ? '1px solid #3A332C' : undefined,
                         }}
                         onClick={() => handleCellClick(midi, beat)}
                       />

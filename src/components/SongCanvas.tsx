@@ -16,8 +16,8 @@ function SortableSectionWrapper({ section, sectionKey, isFocused }: { section: S
   const style = { transform: CSS.Transform.toString(transform), transition }
   return (
     <div ref={setNodeRef} style={style} {...attributes} className="flex-shrink-0">
-      <div {...listeners} className="h-3 w-full flex items-center justify-center cursor-grab opacity-0 hover:opacity-100 transition-opacity">
-        <div className="w-8 h-0.5 rounded-full" style={{ background: '#3A332C' }} />
+      <div {...listeners} className="h-1 w-full flex items-center justify-center cursor-grab opacity-0 hover:opacity-100 transition-opacity">
+        <div className="w-8 h-px rounded-full" style={{ background: '#3A332C' }} />
       </div>
       <SectionCard section={section} sectionKey={sectionKey} isFocused={isFocused} />
     </div>
@@ -85,7 +85,7 @@ export default function SongCanvas() {
   }
 
   return (
-    <div ref={containerRef} className="flex-1 overflow-x-auto overflow-y-hidden px-4 py-4">
+    <div ref={containerRef} className="flex-1 overflow-x-auto overflow-y-hidden px-4 py-1">
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={song.sections.map(s => s.id)} strategy={horizontalListSortingStrategy}>
           <div className="flex gap-8 h-full items-start" style={zoom !== 1 ? { zoom } : undefined}>

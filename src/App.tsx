@@ -39,41 +39,38 @@ export default function App() {
       <AppHeader />
 
       <div className="flex flex-1 overflow-hidden min-h-0">
-        {/* Left sidebar: Chord Palette + Piano + Mode Wheel */}
+        {/* Left sidebar: Chord Palette + Circle of Fifths + Mode Wheel */}
         <div className="w-72 flex flex-col border-r overflow-hidden flex-shrink-0" style={{ borderColor: '#3A332C' }}>
-          <div className="flex-shrink-0 overflow-hidden">
+          <div className="flex-shrink-0 overflow-hidden" style={{ height: 270 }}>
             <ChordPalette />
           </div>
-          <div className="flex-shrink-0 border-t overflow-hidden" style={{ borderColor: '#3A332C' }}>
-            <PianoKeyboard />
+          <div className="flex-shrink-0 border-t overflow-hidden" style={{ borderColor: '#3A332C', height: 280 }}>
+            <CircleOfFifths />
           </div>
           <div className="flex-1 border-t overflow-hidden min-h-0" style={{ borderColor: '#3A332C' }}>
             <ModeWheel />
           </div>
         </div>
 
-        {/* Main: Song Canvas (flex-1) + theory tools row (flex-1) — each gets ~half height */}
+        {/* Main: Song Canvas + What Comes Next + theory tools */}
         <div className="flex flex-col flex-1 overflow-hidden min-w-0">
           <div className="flex-1 overflow-hidden flex flex-col min-h-0">
             <SongCanvas />
           </div>
 
-          {/* Theory tools — Fretboard left, Circle right */}
-          <div className="flex border-t flex-1 min-h-0" style={{ borderColor: '#3A332C' }}>
-            <div className="flex-1 overflow-hidden border-r min-h-0" style={{ borderColor: '#3A332C' }}>
+          {/* What Comes Next — full width of main column */}
+          <div className="flex-shrink-0 border-t overflow-hidden" style={{ borderColor: '#3A332C', height: 160 }}>
+            <SuggestionPanel />
+          </div>
+
+          {/* Theory tools — fixed height so SuggestionPanel never gets squeezed */}
+          <div className="flex border-t flex-shrink-0" style={{ borderColor: '#3A332C', height: 200 }}>
+            <div className="flex-shrink-0 overflow-hidden border-r h-full" style={{ borderColor: '#3A332C', width: 760 }}>
               <Fretboard />
             </div>
-            <div className="overflow-hidden flex-shrink-0" style={{ width: 260 }}>
-              <CircleOfFifths />
+            <div className="overflow-hidden flex-shrink-0 h-full" style={{ width: 410 }}>
+              <PianoKeyboard />
             </div>
-          </div>
-        </div>
-
-        {/* Right sidebar: What Comes Next — top half only, theory tools fill below */}
-        <div className="w-80 flex flex-col border-l overflow-hidden flex-shrink-0"
-          style={{ borderColor: '#3A332C', height: '50%', alignSelf: 'flex-start' }}>
-          <div className="flex-1 overflow-hidden min-h-0">
-            <SuggestionPanel />
           </div>
         </div>
       </div>

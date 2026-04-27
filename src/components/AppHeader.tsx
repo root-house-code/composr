@@ -74,7 +74,10 @@ export default function AppHeader() {
       style={{ borderBottom: '1px solid #3A332C', background: '#1A1714' }}>
 
       {/* Wordmark */}
-      <div className="flex items-center gap-1.5 mr-1">
+      <div className="flex items-center gap-2 mr-1">
+        <div style={{ width: 30, height: 30, borderRadius: 8, overflow: 'hidden', flexShrink: 0, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <img src="/jam-logo.png" alt="Jam" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+        </div>
         <span style={{
           fontFamily: 'var(--font-display)',
           fontSize: 22,
@@ -83,15 +86,6 @@ export default function AppHeader() {
           lineHeight: 1,
           letterSpacing: '-0.01em',
         }}>Jam</span>
-        <span style={{
-          display: 'inline-block',
-          width: 6,
-          height: 6,
-          borderRadius: '50%',
-          background: '#6B47C9',
-          flexShrink: 0,
-          marginTop: 8,
-        }} />
       </div>
 
       <div className="w-px h-4" style={{ background: '#3A332C' }} />

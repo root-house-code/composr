@@ -24,13 +24,13 @@ export default function PianoKeyboard() {
   const scaleSemis = new Set(scale.map(n => noteToSemitone(n)))
   const tonicSemi = noteToSemitone(key.tonic)
 
-  const OCTAVES = 1
+  const OCTAVES = 2
   const startOctave = 4
   const octaveWidth = 7 * KEY_W
 
   return (
-    <div className="overflow-x-auto flex items-center justify-center px-4 py-2"
-      style={{ borderTop: '1px solid #3A332C' }}>
+    <div className="overflow-x-auto flex items-center justify-center px-8 h-full"
+      style={{ background: '#2A2520' }}>
       <svg width={octaveWidth * OCTAVES + 2} height={KEY_H + 20} className="flex-shrink-0">
         {Array.from({ length: OCTAVES }, (_, oct) => {
           const baseX = oct * octaveWidth
@@ -61,7 +61,7 @@ export default function PianoKeyboard() {
                         strokeWidth={isHlit || isTonic ? 1.5 : 1}
                       />
                     )}
-                    {oct === 0 && wi === 0 && (
+                    {wi === 0 && (
                       <text x={wi * KEY_W + KEY_W / 2} y={KEY_H + 14} textAnchor="middle"
                         fontSize={9} fill="rgba(255,255,255,0.3)">C{octaveNum}</text>
                     )}

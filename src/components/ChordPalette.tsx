@@ -46,10 +46,9 @@ export default function ChordPalette() {
   }
 
   return (
-    <div className="flex flex-col overflow-hidden">
+    <div className="flex flex-col overflow-hidden" style={{ height: '100%' }}>
       <div className="px-3 py-2 flex-shrink-0" style={{ borderBottom: '1px solid #3A332C' }}>
         <div style={{ ...labelStyle, color: '#A39B8C', fontSize: 11 }}>Chord Palette</div>
-        <div className="text-[10px] mt-0.5" style={{ color: '#6B6357' }}>{key.tonic} {key.mode.replace('-', ' ')}</div>
       </div>
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
