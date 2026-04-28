@@ -48,7 +48,7 @@ export default function CircleOfFifths() {
   const sectionId = focusedSectionId ?? song.sections[0]?.id ?? ''
   const currentKey = sectionKey(sectionId)
   const [hovered, setHovered] = useState<NoteName | null>(null)
-  const { root: hlRoot } = useHighlight()
+  const { source, noteSemi } = useHighlight()
 
   const hoveredKey = hovered ? { tonic: hovered, mode: currentKey.mode } : null
   const pivots = hoveredKey ? pivotChords(currentKey, hoveredKey) : []
@@ -86,7 +86,7 @@ export default function CircleOfFifths() {
             const isCurrent = noteToSemitone(note) === noteToSemitone(currentKey.tonic)
             const isHovered = note === hovered
             const isPivot = pivots.some(p => noteToSemitone(p) === noteToSemitone(note))
-            const isHlit = hlRoot !== null && noteToSemitone(note) === hlRoot
+            const isHlit = source === 'note' && noteToSemitone(note) === noteSemi
 
             // Active key = velvet purple; pivot hint on hover
             const fillOuter = isCurrent ? '#6B47C9' : isPivot ? '#2A2520' : isHovered ? '#221E1A' : '#1A1714'

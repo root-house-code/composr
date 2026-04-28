@@ -119,6 +119,7 @@ export default function InlineMelody({ sectionId }: Props) {
             {/* Note rows */}
             {Array.from({ length: TOTAL_NOTES }, (_, i) => {
               const midi = MIDI_MAX - i
+              const isBlack = BLACK.includes(midi % 12)
               const rowNotes = section.melody.filter(n => n.pitch === midi)
 
               return (
@@ -126,7 +127,7 @@ export default function InlineMelody({ sectionId }: Props) {
                   {Array.from({ length: totalBeats }, (_, beat) => {
                     const hasNote = rowNotes.some(n => n.startBeat === beat)
                     const isMeasureBoundary = (beat + 1) % beatsPerBar === 0
-                    const bg = hasNote ? '#6B47C9' : '#221E1A'
+                    const bg = hasNote ? '#6B47C9' : isBlack ? '#1A1714' : '#221E1A'
 
                     return (
                       <div key={beat} className="flex-shrink-0 cursor-pointer hover:brightness-125 transition-[filter]"

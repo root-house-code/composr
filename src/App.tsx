@@ -39,12 +39,9 @@ export default function App() {
       <AppHeader />
 
       <div className="flex flex-1 overflow-hidden min-h-0">
-        {/* Left sidebar: Chord Palette + Circle of Fifths + Mode Wheel */}
+        {/* Left sidebar: Circle of Fifths + Mode Wheel */}
         <div className="w-72 flex flex-col border-r overflow-hidden flex-shrink-0" style={{ borderColor: '#3A332C' }}>
-          <div className="flex-shrink-0 overflow-hidden" style={{ height: 270 }}>
-            <ChordPalette />
-          </div>
-          <div className="flex-shrink-0 border-t overflow-hidden" style={{ borderColor: '#3A332C', height: 280 }}>
+          <div className="flex-shrink-0 overflow-hidden" style={{ height: 280 }}>
             <CircleOfFifths />
           </div>
           <div className="flex-1 border-t overflow-hidden min-h-0" style={{ borderColor: '#3A332C' }}>
@@ -52,18 +49,23 @@ export default function App() {
           </div>
         </div>
 
-        {/* Main: Song Canvas + What Comes Next + theory tools */}
+        {/* Main: Song Canvas + Chord Palette / What Comes Next + theory tools */}
         <div className="flex flex-col flex-1 overflow-hidden min-w-0">
           <div className="flex-1 overflow-hidden flex flex-col min-h-0">
             <SongCanvas />
           </div>
 
-          {/* What Comes Next — full width of main column */}
-          <div className="flex-shrink-0 border-t overflow-hidden" style={{ borderColor: '#3A332C', height: 160 }}>
-            <SuggestionPanel />
+          {/* Chord Palette + What Comes Next — side by side, linked height */}
+          <div className="flex border-t flex-shrink-0" style={{ borderColor: '#3A332C', height: 160 }}>
+            <div className="flex-shrink-0 border-r overflow-hidden h-full" style={{ borderColor: '#3A332C' }}>
+              <ChordPalette />
+            </div>
+            <div className="flex-1 overflow-hidden h-full">
+              <SuggestionPanel />
+            </div>
           </div>
 
-          {/* Theory tools — fixed height so SuggestionPanel never gets squeezed */}
+          {/* Theory tools — fixed height */}
           <div className="flex border-t flex-shrink-0" style={{ borderColor: '#3A332C', height: 200 }}>
             <div className="flex-shrink-0 overflow-hidden border-r h-full" style={{ borderColor: '#3A332C', width: 760 }}>
               <Fretboard />

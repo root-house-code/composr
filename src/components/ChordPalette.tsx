@@ -1,11 +1,23 @@
+import { useState } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import { useStore } from '../store'
 import type { State } from '../store'
 import { useShallow } from 'zustand/react/shallow'
 import { diatonicChords, borrowedChords, chordSymbol, romanNumeral, chordTones, noteToSemitone } from '../theory'
-import { useHighlight, hasOverlap } from '../store/highlight'
+import { useHighlight, chordIsRelated, accentAt } from '../store/highlight'
 import Tooltip from './Tooltip'
 import type { Chord } from '../types'
+
+const MAX_PER_COL = 4
+const COL_W = 82
+
+function splitIntoColumns<T>(arr: T[]): T[][] {
+  const cols: T[][] = []
+  for (let i = 0; i < arr.length; i += MAX_PER_COL) {
+    cols.push(arr.slice(i, i + MAX_PER_COL))
+  }
+  return cols
+}
 
 export default function ChordPalette() {
   const { song, focusedSectionId, sectionKey, addChord } = useStore(useShallow((s: State) => ({
@@ -15,12 +27,16 @@ export default function ChordPalette() {
     addChord: s.addChord,
   })))
 
-  const { semis: hlSemis, setHighlight, clearHighlight } = useHighlight()
+  const { source, chordRoot, chordQuality, chordColor, setChordHighlight, clearHighlight } = useHighlight()
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
 
   const sectionId = focusedSectionId ?? song.sections[0]?.id ?? ''
   const key = sectionKey(sectionId)
   const diatonic = diatonicChords(key.tonic, key.mode)
   const borrowed = borrowedChords(key.tonic, key.mode)
+
+  const diatonicCols = splitIntoColumns(diatonic)
+  const borrowedCols = splitIntoColumns(borrowed)
 
   function borrowedRoman(id: string): string {
     return id.replace(/^b-/, '').replace(/^b/, '♭')
@@ -31,111 +47,132 @@ export default function ChordPalette() {
     addChord(sectionId, { ...template, id: uuidv4() })
   }
 
-  function chordHover(chord: Chord) {
-    setHighlight(chordTones(chord).map(s => s % 12), noteToSemitone(chord.root))
+  type ColDef = {
+    key: string
+    label: string
+    labelTip?: string
+    items: Chord[]
+    isBorrowed: boolean
   }
+
+  const columns: ColDef[] = [
+    ...diatonicCols.map((items, ci) => ({
+      key: `dia-${ci}`,
+      label: ci === 0 ? 'Diatonic' : '',
+      labelTip: ci === 0 ? 'Built entirely from notes in the current key' : undefined,
+      items,
+      isBorrowed: false,
+    })),
+    ...borrowedCols.map((items, ci) => ({
+      key: `bor-${ci}`,
+      label: ci === 0 ? 'Borrowed' : '',
+      labelTip: ci === 0 ? 'Taken from the parallel minor/major key — adds color and contrast' : undefined,
+      items,
+      isBorrowed: true,
+    })),
+  ]
 
   const labelStyle: React.CSSProperties = {
     fontSize: 9,
     fontWeight: 600,
     textTransform: 'uppercase',
     letterSpacing: '0.08em',
-    lineHeight: 1.2,
     color: '#6B6357',
     cursor: 'default',
   }
 
   return (
-    <div className="flex flex-col overflow-hidden" style={{ height: '100%' }}>
-      <div className="px-3 py-2 flex-shrink-0" style={{ borderBottom: '1px solid #3A332C' }}>
-        <div style={{ ...labelStyle, color: '#A39B8C', fontSize: 11 }}>Chord Palette</div>
+    <div className="flex flex-col h-full overflow-hidden" style={{ width: columns.length * COL_W }}>
+      {/* Title bar — same height as SuggestionPanel's "What comes next?" header */}
+      <div className="flex items-baseline gap-2 px-3 py-2 flex-shrink-0" style={{ borderBottom: '1px solid #3A332C' }}>
+        <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontStyle: 'italic', color: '#A39B8C' }}>
+          Chord Palette
+        </span>
       </div>
 
+      {/* Columns */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Diatonic column */}
-        <div className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden"
-          style={{ borderRight: '1px solid #3A332C' }}>
-          <Tooltip tip="Built entirely from notes in the current key">
-            <div className="px-1.5 pt-1.5 pb-0.5 flex-shrink-0" style={labelStyle}>Diatonic</div>
-          </Tooltip>
-          <div className="flex flex-col gap-0.5 px-1 pb-2">
-            {diatonic.length === 0 ? (
-              <div className="text-[10px] px-1 py-2" style={{ color: '#6B6357' }}>—</div>
-            ) : diatonic.map((chord) => {
-              const tones = chordTones(chord).map(s => s % 12)
-              const isHlit = hasOverlap(hlSemis, tones)
-              return (
-                <button
-                  key={chord.id}
-                  className="flex items-center gap-1 px-1.5 py-1 text-left group transition-[border-color,box-shadow,background]"
-                  style={{
-                    background: isHlit ? 'rgba(107,71,201,0.15)' : '#221E1A',
-                    border: `1px solid ${isHlit ? '#6B47C9' : '#3A332C'}`,
-                    boxShadow: isHlit ? '0 0 0 2px #1A1714, 0 0 0 4px #6B47C9' : undefined,
-                    borderRadius: 6,
-                  }}
-                  onMouseEnter={() => chordHover(chord)}
-                  onMouseLeave={clearHighlight}
-                  onClick={() => addToSection(chord)}
-                  draggable
-                  onDragStart={e => {
-                    e.dataTransfer.setData('chord', JSON.stringify({ ...chord, id: uuidv4() }))
-                    e.dataTransfer.setData('fromSection', '')
-                  }}
-                >
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, width: 20, textAlign: 'center', flexShrink: 0, color: '#6B6357' }}>
-                    {romanNumeral(chord, key)}
-                  </span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 500, color: isHlit ? '#E8E2D6' : '#A39B8C' }}>
-                    {chordSymbol(chord)}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        {columns.map((col) => (
+          <div
+            key={col.key}
+            className="flex flex-col overflow-hidden flex-shrink-0"
+            style={{ width: COL_W }}
+          >
+            {/* Group label */}
+            <div className="flex items-center px-1.5 flex-shrink-0" style={{ height: 22 }}>
+              {col.label ? (
+                col.labelTip ? (
+                  <Tooltip tip={col.labelTip}>
+                    <span style={labelStyle}>{col.label}</span>
+                  </Tooltip>
+                ) : (
+                  <span style={labelStyle}>{col.label}</span>
+                )
+              ) : null}
+            </div>
 
-        {/* Borrowed column */}
-        <div className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden">
-          <Tooltip tip="Taken from the parallel minor/major key — adds color and contrast">
-            <div className="px-1.5 pt-1.5 pb-0.5 flex-shrink-0" style={labelStyle}>Borrowed</div>
-          </Tooltip>
-          <div className="flex flex-col gap-0.5 px-1 pb-2">
-            {borrowed.length === 0 ? (
-              <div className="text-[10px] px-1 py-2" style={{ color: '#6B6357' }}>—</div>
-            ) : borrowed.map(chord => {
-              const tones = chordTones(chord).map(s => s % 12)
-              const isHlit = hasOverlap(hlSemis, tones)
-              return (
-                <button
-                  key={chord.id}
-                  className="flex items-center gap-1 px-1.5 py-1 text-left group transition-[border-color,box-shadow,background]"
-                  style={{
-                    background: isHlit ? 'rgba(107,71,201,0.15)' : 'rgba(74,155,150,0.08)',
-                    border: `1px solid ${isHlit ? '#6B47C9' : '#4A9B96'}`,
-                    borderLeft: `2px solid ${isHlit ? '#6B47C9' : '#4A9B96'}`,
-                    boxShadow: isHlit ? '0 0 0 2px #1A1714, 0 0 0 4px #6B47C9' : undefined,
-                    borderRadius: 6,
-                  }}
-                  onMouseEnter={() => chordHover(chord)}
-                  onMouseLeave={clearHighlight}
-                  onClick={() => addToSection(chord)}
-                  draggable
-                  onDragStart={e => {
-                    e.dataTransfer.setData('chord', JSON.stringify({ ...chord, id: uuidv4() }))
-                  }}
-                >
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, width: 20, textAlign: 'center', flexShrink: 0, color: isHlit ? '#6B47C9' : '#4A9B96' }}>
-                    {borrowedRoman(chord.id)}
-                  </span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 500, color: isHlit ? '#E8E2D6' : '#4A9B96' }}>
-                    {chordSymbol(chord)}
-                  </span>
-                </button>
-              )
-            })}
+            {/* Tiles */}
+            <div className="flex flex-col gap-0.5 px-1 pb-1">
+              {col.items.map((chord) => {
+                const tones = chordTones(chord).map(s => s % 12)
+                const rootSemi = noteToSemitone(chord.root)
+                const isFocused = hoveredId === chord.id
+                const isRelated = !isFocused && chordIsRelated(source, chordRoot, chordQuality, rootSemi, chord.quality)
+                const borderColor = col.isBorrowed ? '#4A9B96' : '#3A332C'
+                const bgColor = isFocused
+                  ? col.isBorrowed ? 'rgba(74,155,150,0.15)' : 'rgba(107,71,201,0.15)'
+                  : col.isBorrowed ? 'rgba(74,155,150,0.08)' : 'transparent'
+                const boxShadow = isFocused
+                  ? '0 0 0 2px #1A1714, 0 0 0 4px #6B47C9'
+                  : isRelated ? `0 0 0 1px ${accentAt(chordColor, 0.6)}` : undefined
+                const roman = col.isBorrowed ? borrowedRoman(chord.id) : romanNumeral(chord, key)
+                const romanColor = col.isBorrowed ? '#4A9B96' : '#6B6357'
+
+                return (
+                  <button
+                    key={chord.id}
+                    className="flex items-baseline gap-1 w-full text-left cursor-pointer select-none hover:brightness-110 active:scale-95 transition-[box-shadow,background] duration-100"
+                    style={{
+                      padding: '4px 6px',
+                      background: bgColor,
+                      border: `1px solid ${borderColor}`,
+                      borderLeft: `2px solid ${borderColor}`,
+                      borderRadius: 4,
+                      boxShadow,
+                    }}
+                    onMouseEnter={() => {
+                      setHoveredId(chord.id)
+                      setChordHighlight(rootSemi, chord.quality, tones, col.isBorrowed ? '#4A9B96' : '#6B47C9')
+                    }}
+                    onMouseLeave={() => { setHoveredId(null); clearHighlight() }}
+                    onClick={() => addToSection(chord)}
+                    draggable
+                    onDragStart={e => {
+                      e.dataTransfer.setData('chord', JSON.stringify({ ...chord, id: uuidv4() }))
+                      e.dataTransfer.setData('fromSection', '')
+                    }}
+                  >
+                    <span style={{
+                      fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
+                      lineHeight: 1, flexShrink: 0,
+                      color: col.isBorrowed ? (isFocused ? '#E8E2D6' : '#4A9B96') : (isFocused ? '#E8E2D6' : '#A39B8C'),
+                    }}>
+                      {chordSymbol(chord)}
+                    </span>
+                    {roman && (
+                      <span style={{
+                        fontFamily: 'var(--font-mono)', fontSize: 9, lineHeight: 1,
+                        flexShrink: 0, color: romanColor,
+                      }}>
+                        {roman}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
           </div>
-        </div>
+        ))}
       </div>
     </div>
   )

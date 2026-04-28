@@ -1,9 +1,10 @@
+import { useState } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import { useStore } from '../store'
 import type { State } from '../store'
 import { useShallow } from 'zustand/react/shallow'
 import { nextChordSuggestions, chordSymbol, romanNumeral, chordTones, noteToSemitone } from '../theory'
-import { useHighlight, hasOverlap } from '../store/highlight'
+import { useHighlight, chordIsRelated, accentAt } from '../store/highlight'
 import Tooltip from './Tooltip'
 import type { ChordSuggestion } from '../theory'
 
@@ -31,8 +32,32 @@ const GROUP_ACCENT: Record<ChordSuggestion['group'], string> = {
   'chromatic':         '#8B7BAA',
 }
 
-// Groups that get a colored left-border and colored chord text
-const ACCENTED_GROUPS = new Set(['secondary-dominant', 'borrowed', 'chromatic'])
+const GROUP_BG: Record<ChordSuggestion['group'], string> = {
+  'strong-diatonic':    'rgba(201,153,72,0.08)',
+  'diatonic':          'transparent',
+  'secondary-dominant':'rgba(201,153,72,0.08)',
+  'borrowed':          'rgba(74,155,150,0.08)',
+  'chromatic':         'rgba(139,123,170,0.08)',
+}
+
+const GROUP_CHORD_COLOR: Record<ChordSuggestion['group'], string> = {
+  'strong-diatonic':    '#6B47C9',
+  'diatonic':          '#6B47C9',
+  'secondary-dominant':'#C99948',
+  'borrowed':          '#4A9B96',
+  'chromatic':         '#6B47C9',
+}
+
+const ACCENTED_GROUPS = new Set(['strong-diatonic', 'secondary-dominant', 'borrowed', 'chromatic'])
+
+const labelStyle: React.CSSProperties = {
+  fontSize: 9,
+  fontWeight: 600,
+  textTransform: 'uppercase',
+  letterSpacing: '0.08em',
+  color: '#6B6357',
+  cursor: 'default',
+}
 
 export default function SuggestionPanel() {
   const { song, focusedSectionId, sectionKey, addChord } = useStore(useShallow((s: State) => ({
@@ -42,7 +67,8 @@ export default function SuggestionPanel() {
     addChord: s.addChord,
   })))
 
-  const { semis: hlSemis, setHighlight, clearHighlight } = useHighlight()
+  const { source, chordRoot, chordQuality, chordColor, setChordHighlight, clearHighlight } = useHighlight()
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null)
 
   const sectionId = focusedSectionId ?? song.sections[0]?.id ?? ''
   const section = song.sections.find(s => s.id === sectionId)
@@ -65,18 +91,9 @@ export default function SuggestionPanel() {
     items: suggestions.filter(s => s.group === g),
   })).filter(g => g.items.length > 0)
 
-  const labelStyle: React.CSSProperties = {
-    fontSize: 9,
-    fontWeight: 600,
-    textTransform: 'uppercase',
-    letterSpacing: '0.08em',
-    color: '#6B6357',
-    cursor: 'default',
-  }
-
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Header */}
+      {/* Header — aligned with ChordPalette title bar */}
       <div className="flex items-baseline gap-3 px-3 py-2 flex-shrink-0" style={{ borderBottom: '1px solid #3A332C' }}>
         <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontStyle: 'italic', color: '#A39B8C' }}>
           What comes next?
@@ -95,53 +112,72 @@ export default function SuggestionPanel() {
             <div key={group} className="flex flex-col flex-1 min-w-0 overflow-hidden"
               style={{ borderRight: gi < grouped.length - 1 ? '1px solid #3A332C' : undefined }}>
 
-              {/* Group label */}
-              <div className="flex items-center gap-1.5 px-2 pt-1.5 pb-1 flex-shrink-0">
+              {/* Group label — same 22px height as ChordPalette */}
+              <div className="flex items-center gap-1.5 px-1.5 flex-shrink-0" style={{ height: 22 }}>
                 <div style={{ width: 5, height: 5, borderRadius: '50%', background: accent, flexShrink: 0 }} />
                 <Tooltip tip={GROUP_TIPS[group]}>
                   <span style={labelStyle}>{GROUP_LABELS[group]}</span>
                 </Tooltip>
               </div>
 
-              {/* Chips */}
-              <div className="flex flex-col gap-0.5 px-1.5 pb-1.5 overflow-y-auto">
-                {items.slice(0, 3).map((sug, i) => {
+              {/* Tiles — same visual style as ChordPalette / ChordTile */}
+              <div className="flex flex-col gap-0.5 px-1 pb-1">
+                {items.slice(0, 4).map((sug, i) => {
                   const roman = romanNumeral(sug.chord, key)
                   const tones = chordTones(sug.chord).map(s => s % 12)
-                  const isHlit = hasOverlap(hlSemis, tones)
-                  const chordColor = accented ? accent : '#E8E2D6'
+                  const rootSemi = noteToSemitone(sug.chord.root)
+                  const chipKey = `${group}-${i}`
+                  const isFocused = hoveredKey === chipKey
+                  const isRelated = !isFocused && chordIsRelated(source, chordRoot, chordQuality, rootSemi, sug.chord.quality)
+
+                  const boxShadow = isFocused
+                    ? '0 0 0 2px #1A1714, 0 0 0 4px #6B47C9'
+                    : isRelated ? `0 0 0 1px ${accentAt(chordColor, 0.6)}` : undefined
+
+                  const bgColor = isFocused ? 'rgba(107,71,201,0.12)' : GROUP_BG[group]
+                  const borderColor = accented ? accent : '#3A332C'
+
+                  // Sub-info line: roman · rationale (rationale alone if no roman)
+                  const subInfo = roman && sug.rationale
+                    ? `${roman} · ${sug.rationale}`
+                    : roman || sug.rationale || ''
 
                   return (
                     <button
                       key={i}
-                      className="w-full text-left transition-[background,box-shadow]"
+                      className="w-full text-left cursor-pointer select-none hover:brightness-110 active:scale-95 transition-[background,box-shadow] duration-100"
                       style={{
-                        background: isHlit ? 'rgba(107,71,201,0.12)' : '#221E1A',
-                        border: '1px solid #3A332C',
-                        borderLeft: accented ? `2px solid ${accent}` : '1px solid #3A332C',
-                        borderRadius: accented ? '0 4px 4px 0' : 4,
-                        boxShadow: isHlit ? '0 0 0 2px #1A1714, 0 0 0 4px #6B47C9' : undefined,
                         padding: '4px 6px',
-                        display: 'flex',
-                        alignItems: 'baseline',
-                        gap: 5,
+                        display: 'flex', alignItems: 'baseline', gap: 4,
+                        background: bgColor,
+                        border: `1px solid ${borderColor}`,
+                        borderLeft: `2px solid ${borderColor}`,
+                        borderRadius: 4,
+                        boxShadow,
                       }}
-                      onMouseEnter={() => setHighlight(tones, noteToSemitone(sug.chord.root))}
-                      onMouseLeave={clearHighlight}
+                      onMouseEnter={() => {
+                        setHoveredKey(chipKey)
+                        setChordHighlight(rootSemi, sug.chord.quality, tones, GROUP_CHORD_COLOR[group])
+                      }}
+                      onMouseLeave={() => { setHoveredKey(null); clearHighlight() }}
                       onClick={() => addChord(sectionId, { ...sug.chord, id: uuidv4() })}
                     >
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600, lineHeight: 1, color: chordColor, flexShrink: 0 }}>
+                      <span style={{
+                        fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
+                        lineHeight: 1, flexShrink: 0,
+                        color: isFocused ? '#E8E2D6' : accented ? accent : '#E8E2D6',
+                      }}>
                         {chordSymbol(sug.chord)}
                       </span>
-                      {roman && (
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, lineHeight: 1, color: accented ? accent : '#6B6357', flexShrink: 0 }}>
-                          {roman}
+                      {subInfo && (
+                        <span style={{
+                          fontFamily: 'var(--font-mono)', fontSize: 9, lineHeight: 1,
+                          flexShrink: 1, color: accented ? accent : '#6B6357',
+                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                        }}>
+                          {subInfo}
                         </span>
                       )}
-                      <span style={{ flex: 1 }} />
-                      <span style={{ fontSize: 9, fontStyle: 'italic', color: '#6B6357', lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '50%' }}>
-                        {sug.rationale}
-                      </span>
                     </button>
                   )
                 })}

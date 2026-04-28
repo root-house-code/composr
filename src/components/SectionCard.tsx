@@ -10,9 +10,9 @@ import type { Chord, Section, KeySignature } from '../types'
 import { useStore } from '../store'
 import type { State } from '../store'
 import { useShallow } from 'zustand/react/shallow'
-import { parseChord, chordSymbol, chordTones } from '../theory'
+import { parseChord, chordSymbol, noteToSemitone } from '../theory'
 import { guitarVoicings, pianoVoicings } from '../theory/voicings'
-import { useHighlight, hasOverlap } from '../store/highlight'
+import { useHighlight, chordIsRelated } from '../store/highlight'
 import ChordTile from './ChordTile'
 import GuitarDiagram from './GuitarDiagram'
 import PianoDiagram from './PianoDiagram'
@@ -50,7 +50,7 @@ function SortableChordColumn({
   onCycleGuitar, onCyclePiano, onResizeEnd,
 }: ColumnProps) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: chord.id })
-  const { semis: hlSemis } = useHighlight()
+  const { source, chordRoot, chordQuality } = useHighlight()
   const [resizeBeats, setResizeBeats] = useState<number | null>(null)
 
   const displayBeats = resizeBeats ?? chord.durationBeats
@@ -58,8 +58,8 @@ function SortableChordColumn({
   const showDiagrams = colW >= SHOW_DIAGRAM_AT
   const showCycles = colW >= SHOW_CYCLES_AT
 
-  const tones = chordTones(chord).map(s => s % 12)
-  const isHlit = hasOverlap(hlSemis, tones)
+  const rootSemi = noteToSemitone(chord.root)
+  const isHlit = chordIsRelated(source, chordRoot, chordQuality, rootSemi, chord.quality)
 
   const gVoicings = guitarVoicings(chord.root, chord.quality)
   const pVoicings = pianoVoicings(chord)
@@ -268,8 +268,9 @@ export default function SectionCard({ section, sectionKey, isFocused }: Props) {
       onClick={() => setFocusedSection(section.id)}
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: '1px solid #3A332C' }}>
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center gap-2 px-3 py-2" style={{ borderBottom: '1px solid #3A332C' }}
+        onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
           {editingName ? (
             <input ref={nameRef} value={nameVal}
               onChange={e => setNameVal(e.target.value)}
@@ -290,7 +291,20 @@ export default function SectionCard({ section, sectionKey, isFocused }: Props) {
             >{section.name}</button>
           )}
         </div>
-        <div className="flex items-center gap-1">
+
+        <div className="flex items-center gap-1 ml-auto flex-shrink-0">
+          <input value={textInput} onChange={e => setTextInput(e.target.value)}
+            onKeyDown={handleTextInput} placeholder="Add a chord"
+            className="rounded px-2 py-0.5 text-xs outline-none"
+            style={{
+              width: 110, background: '#2A2520', border: '1px solid #3A332C',
+              color: '#E8E2D6', caretColor: '#6B47C9', fontFamily: 'var(--font-mono)',
+            }}
+          />
+          <button className="px-2 py-0.5 rounded text-xs font-medium flex-shrink-0"
+            style={{ background: '#6B47C9', color: '#fff', border: '1px solid #8B67E9' }}
+            onClick={doAddChord}>Add</button>
+          <div className="w-px h-3 flex-shrink-0" style={{ background: '#3A332C' }} />
           <button className="text-[11px] px-1 transition-colors" style={{ color: '#6B6357' }}
             title="Duplicate section"
             onClick={e => { e.stopPropagation(); duplicateSection(section.id) }}>⧉</button>
@@ -298,22 +312,6 @@ export default function SectionCard({ section, sectionKey, isFocused }: Props) {
             title="Delete section"
             onClick={e => { e.stopPropagation(); deleteSection(section.id) }}>✕</button>
         </div>
-      </div>
-
-      {/* Chord input */}
-      <div className="flex gap-1 px-2 py-1.5" style={{ borderBottom: '1px solid #3A332C' }}
-        onClick={e => e.stopPropagation()}>
-        <input value={textInput} onChange={e => setTextInput(e.target.value)}
-          onKeyDown={handleTextInput} placeholder="e.g. Dm7, G/B…"
-          className="flex-1 rounded px-2 py-1 text-xs outline-none"
-          style={{
-            background: '#2A2520', border: '1px solid #3A332C',
-            color: '#E8E2D6', caretColor: '#6B47C9', fontFamily: 'var(--font-mono)',
-          }}
-        />
-        <button className="px-3 py-1 rounded text-xs font-medium"
-          style={{ background: '#6B47C9', color: '#fff', border: '1px solid #8B67E9' }}
-          onClick={doAddChord}>Add</button>
       </div>
 
       {/* Scrollable grid: bar ruler + chord tiles + melody */}
@@ -359,7 +357,7 @@ export default function SectionCard({ section, sectionKey, isFocused }: Props) {
                 ))}
                 {section.progression.length === 0 && (
                   <span className="text-xs self-center px-2" style={{ color: '#6B6357' }}>
-                    Type a chord above →
+                    Type a chord in the header or drag from the palette →
                   </span>
                 )}
               </div>

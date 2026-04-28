@@ -1,27 +1,30 @@
-# Composr — User Guide
+# Jam — User Guide
 
-Composr is an offline music theory workbench for guitarists. No account, no internet, no audio — just a fast tool for building chord progressions and sketching melody ideas.
+Jam is an offline music theory workbench for guitarists and songwriters. No account, no internet, no audio — just a fast tool for building chord progressions and sketching melody ideas.
 
 ---
 
 ## Getting started
 
-Open Composr in your browser. You'll land on the **Starters Library** — a collection of 22 pre-built progressions sorted by mood. Click any card to load it as a new song, then make it your own. Or close the modal to start from scratch.
+Open Jam in your browser. You'll land on the **Starters Library** — a collection of pre-built progressions sorted by mood. Click any card to load it as a new song, then make it your own. Or close the modal to start from scratch.
 
 ---
 
 ## The layout
 
 ```text
-┌─────────────────────────────────────────────────────┐
-│  AppHeader  (song name, key, tempo, time sig)       │
-├───────────────────────────────────┬─────────────────┤
-│                                   │  Chord Palette  │
-│         Song Canvas               ├─────────────────┤
-│   (your sections and chords)      │  Suggestions    │
-├───────────────────────────────────┴─────────────────┤
-│  Theory Tool  [ Circle of 5ths | Fretboard | Piano | Mode Wheel ]
-└─────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│  AppHeader  (song name, key, tempo, time sig, export)        │
+├──────────────┬───────────────────────────────────────────────┤
+│              │                                               │
+│  Circle of   │           Song Canvas                        │
+│  Fifths      │   (section cards with chord progressions)    │
+│              │                                               │
+│  Mode Wheel  ├───────────────────┬───────────────────────────┤
+│              │  Chord Palette    │  What Comes Next?         │
+├──────────────┴───────────────────┴───────────────────────────┤
+│  Fretboard                       │  Piano Keyboard           │
+└──────────────────────────────────┴───────────────────────────┘
 ```
 
 ---
@@ -44,28 +47,52 @@ Double-click a section name to rename it.
 
 Three ways:
 
-1. **Type it** — use the text field at the bottom of any section card. Type chord symbols like `Am`, `G7`, `Cmaj7`, `F/A` and press Enter.
-2. **Drag from palette** — the right sidebar shows all diatonic chords for the current key. Drag any chord into a section.
-3. **Click from palette** — clicking a palette chord adds it to the focused section.
+1. **Type it** — use the **Add a chord** field in any section card header. Type chord symbols like `Am`, `G7`, `Cmaj7`, `F/A` and press Enter or click **Add**.
+2. **Drag from palette** — the Chord Palette shows all diatonic and borrowed chords for the current key. Drag any tile into a section.
+3. **Click from palette or suggestions** — clicking a tile adds it to the focused section.
 
 ### Editing a chord
 
-Right-click (or single-click) a chord tile to open the **Chord Editor** popover. You can change the root, quality, bass note (for slash chords), and duration in beats. Click outside to close.
+Click a chord tile to open the **Chord Editor** popover. Change the root, quality, bass note (slash chords), and duration in beats. Click outside to close.
 
-### Reordering chords and sections
+### Reordering chords
 
-Drag chord tiles within a section to reorder them. Drag section cards horizontally to reorder sections.
+Drag chord tiles within a section to reorder them. Drag the handle at the top of a tile.
+
+### Resizing chords
+
+Drag the right edge of a chord tile to change its beat duration. It snaps to beat and measure boundaries.
 
 ### Roman numeral analysis
 
-Toggle **I–VII** in the header to show Roman numerals on every chord tile. Color coding:
+Toggle **Numerals** in the header to show Roman numerals on every chord tile. Color coding:
 
-| Color  | Meaning              |
-| ------ | -------------------- |
-| Indigo | Diatonic             |
-| Orange | Secondary dominant   |
-| Purple | Borrowed             |
-| Red    | Chromatic            |
+| Color  | Meaning            |
+| ------ | ------------------ |
+| Indigo | Diatonic           |
+| Gold   | Secondary dominant |
+| Teal   | Borrowed           |
+| Purple | Chromatic          |
+
+---
+
+## Chord Palette
+
+Located to the left of the **What Comes Next?** panel. Shows diatonic chords (built from the current key) and borrowed chords (taken from the parallel minor/major). Click or drag any tile to add it to the focused section.
+
+---
+
+## What Comes Next?
+
+Shows ranked chord suggestions based on the last chord in the focused section, grouped by function:
+
+- **Strong** — V→I-type resolutions, the most satisfying moves
+- **Sec. Dom** — secondary dominant (V/x) chords that pull toward a target
+- **Borrowed** — chords from the parallel mode for color and contrast
+- **Diatonic** — standard in-key options
+- **Chromatic** — outside colors and surprise moves
+
+Click any suggestion to append it to the section.
 
 ---
 
@@ -73,45 +100,35 @@ Toggle **I–VII** in the header to show Roman numerals on every chord tile. Col
 
 ### Circle of Fifths
 
-Shows all 12 major keys arranged in fifths. The current key is highlighted in indigo. Hover a key to see **pivot chords** — chords shared between your key and the target, useful for smooth modulations. Click an outer wedge to change the section key; click the inner ring to set a relative minor key.
+Shows all 12 major keys arranged in fifths (left sidebar). The current key is highlighted in indigo. Hover a key to see **pivot chords** — chords shared between your key and the target, useful for smooth modulations. Click an outer wedge to change the section key; click the inner ring to set a relative minor key.
 
 ### Fretboard
 
-Visualises the current scale across all 6 strings, 15 frets. Toggle between **notes**, **intervals**, and **off** overlays. Enable **pentatonic** to highlight pentatonic subset notes in purple.
+Visualises the current scale across all 6 strings, 15 frets. Toggle between **notes**, **intervals**, and **off** overlays. Enable **pentatonic** to highlight the pentatonic subset in purple.
 
-Click individual frets to select them (they turn green). Once you've selected 2+ notes, click **Use chord** to add the root as a chord to the focused section.
+Click individual fret positions to select them. Once 2+ notes are selected, click **Use chord** to add the root as a chord to the focused section.
 
 ### Piano Keyboard
 
-Three-octave keyboard with scale notes highlighted. Tonic is shown in indigo/blue; other scale notes in dark blue. Click keys to select them, then **Add chord** to capture the selection.
+Two-octave keyboard with scale notes highlighted. The tonic is shown in indigo; other scale tones have hollow circle indicators. Hover any key to cross-highlight matching notes on the fretboard and in chord tiles.
 
 ### Mode Wheel
 
-The left SVG shows the 7 diatonic modes as a colour wheel — click any segment to switch to that mode. The right list shows all 16 available modes with short descriptions. Click any row to switch.
+Shows the 7 diatonic modes as a colour wheel — click any segment to switch to that mode. The list on the right shows all available modes with short descriptions.
 
 ---
 
-## Melody Sketchpad
+## Melody builder
 
-Click the **♩** button on any section card to open the piano roll for that section. The grid rows are pitches (C3–C6); columns are beats.
+Each section card has an inline melody ribbon (piano roll). Click any cell to place a note; click again to remove it. The grid rows correspond to pitches — white-key rows are slightly lighter, black-key rows slightly darker, mirroring a piano keyboard.
 
-- Click a cell to place a note; click again to remove it.
-- Scale notes are highlighted; chord tones are shown in darker blue.
-- Use **Suggest motif** to auto-generate a 4-note phrase from the scale.
+Click **Suggest motif** to auto-generate a 4-note phrase from the current scale.
 
 ---
 
-## Suggestion Panel
+## Highlighting
 
-The right sidebar shows **What comes next?** — ranked chord suggestions based on the last chord in the focused section. Groups:
-
-- **Strong moves** — leading-tone resolutions, authentic cadences
-- **Secondary dominant** — V/x chords for colour
-- **Borrowed** — chords from the parallel mode
-- **Diatonic** — standard in-key options
-- **Chromatic** — outside colours
-
-Click any suggestion to add it to the section.
+Hover any chord tile (in a section, the palette, or the suggestions panel) to highlight matching notes across the fretboard and piano. Hover a note on the fretboard or piano to highlight that pitch class everywhere. The color of the ring indicates the chord's harmonic function.
 
 ---
 
@@ -144,6 +161,6 @@ Up to 50 undo steps are kept per song session.
 
 ## Tips
 
-- Each section can have its own key. Set it by clicking a key in the Circle of Fifths while that section is focused (click the section card to focus it).
-- The melody ribbon at the bottom of a section card is a visual summary — open the full sketchpad with ♩.
+- Each section can have its own key. Click a key in the Circle of Fifths while that section is focused (click the section card first) to set a local key override.
 - All data is saved automatically to your browser's local storage. Nothing is sent anywhere.
+- Use the **Chord Palette** for chords you know you want; use **What Comes Next?** when you want Jam to suggest the next move.

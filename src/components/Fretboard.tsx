@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import type { State } from '../store'
 import { useShallow } from 'zustand/react/shallow'
 import { scaleNotes, noteToSemitone, semitoneToNote, useFlatsForKey } from '../theory'
-import { useHighlight } from '../store/highlight'
+import { useHighlight, noteIsRelated, accentAt } from '../store/highlight'
 import Tooltip from './Tooltip'
 import type { NoteName, Chord } from '../types'
 
@@ -22,7 +22,8 @@ export default function Fretboard() {
     addChord: s.addChord,
   })))
 
-  const { semis: hlSemis, setHighlight, clearHighlight } = useHighlight()
+  const { source, noteSemi, chordSemis, chordColor, setNoteHighlight, clearHighlight } = useHighlight()
+  const [hoveredPos, setHoveredPos] = useState<{ si: number; f: number } | null>(null)
 
   const sectionId = focusedSectionId ?? song.sections[0]?.id ?? ''
   const key = sectionKey(sectionId)
@@ -168,7 +169,8 @@ export default function Fretboard() {
               const isTonic = semi === tonicSemi
               const isPenta = pentaSemis.has(semi)
               const isSelected = selectedFrets.get(stringIdx) === fret
-              const isHlit = hlSemis ? hlSemis.includes(semi) : false
+              const isFocused = hoveredPos?.si === stringIdx && hoveredPos?.f === fret
+              const isRelated = !isFocused && noteIsRelated(source, noteSemi, chordSemis, semi)
 
               if (!inScale && !isSelected && fret !== 0) return null
 
@@ -177,19 +179,19 @@ export default function Fretboard() {
               const r = isTonic ? 10 : 8
               const isOOSLabel = fret === 0 && !inScale && !isSelected
 
-              // Tonic = filled purple; everything else = hollow
               const fill = isSelected ? '#16a34a'
                 : isTonic ? '#6B47C9'
                 : 'none'
 
               const stroke = isSelected ? '#4ade80'
-                : isHlit ? '#6B47C9'
+                : isFocused ? '#8B70E0'
+                : isRelated ? chordColor
                 : (showPentatonic && isPenta && !isTonic) ? '#6B47C9'
                 : isTonic ? '#8B70E0'
                 : isOOSLabel ? '#3A332C'
                 : '#A39B8C'
 
-              const strokeWidth = isSelected ? 1.5 : isHlit ? 2 : 1
+              const strokeWidth = isSelected ? 1.5 : (isFocused || isRelated) ? 1.5 : 1
 
               const label = fret === 0
                 ? OPEN_STRINGS[stringIdx]
@@ -199,18 +201,22 @@ export default function Fretboard() {
 
               const textFill = isSelected ? '#fff'
                 : isTonic ? '#fff'
-                : isHlit ? '#E8E2D6'
+                : isFocused ? '#E8E2D6'
+                : isRelated ? '#C4BCAF'
                 : (showPentatonic && isPenta) ? '#6B47C9'
                 : isOOSLabel ? '#6B6357'
                 : '#A39B8C'
 
               return (
                 <g key={`${stringIdx}-${fret}`} className="cursor-pointer"
-                  onMouseEnter={() => setHighlight([semi], semi)}
-                  onMouseLeave={clearHighlight}
+                  onMouseEnter={() => { setHoveredPos({ si: stringIdx, f: fret }); setNoteHighlight(semi) }}
+                  onMouseLeave={() => { setHoveredPos(null); clearHighlight() }}
                   onClick={() => toggleFret(stringIdx, fret)}>
-                  {isHlit && (
-                    <circle cx={cx} cy={cy} r={r + 4} fill="none" stroke="#6B47C9" strokeWidth={1.5} opacity={0.35} />
+                  {isFocused && (
+                    <circle cx={cx} cy={cy} r={r + 4} fill="none" stroke="#6B47C9" strokeWidth={2} opacity={0.7} />
+                  )}
+                  {isRelated && (
+                    <circle cx={cx} cy={cy} r={r + 3} fill="none" stroke={chordColor} strokeWidth={1} strokeOpacity={0.6} />
                   )}
                   <circle cx={cx} cy={cy} r={r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
                   {label && (

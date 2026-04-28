@@ -110,6 +110,7 @@ export default function MelodySketchpad() {
               {/* Piano roll cells */}
               {Array.from({ length: TOTAL_NOTES }, (_, i) => {
                 const midi = MIDI_MAX - i
+                const isBlack = [1, 3, 6, 8, 10].includes(midi % 12)
                 const rowNotes = section.melody.filter(n => n.pitch === midi)
 
                 return (
@@ -118,7 +119,7 @@ export default function MelodySketchpad() {
                       const hasNote = rowNotes.some(n => n.startBeat === beat)
                       const isBarLine = beat % beatsPerBar === 0
 
-                      const bg = hasNote ? '#6B47C9' : '#221E1A'
+                      const bg = hasNote ? '#6B47C9' : isBlack ? '#1A1714' : '#221E1A'
 
                       return (
                         <div
